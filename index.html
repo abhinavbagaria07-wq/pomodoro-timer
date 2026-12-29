@@ -333,9 +333,9 @@
       if (event.code === "Space") {
         event.preventDefault();
         startButton.click();
-      } else if (event.key.toLower && event.key.toLower() === "r") {
+      } else if (event.key.toLowerCase() === "r") {
         document.getElementById("reset").click();
-      } else if (event.key.toLower && event.key.toLower() === "n") {
+      } else if (event.key.toLowerCase() === "n") {
         document.getElementById("next").click();
       }
     });
