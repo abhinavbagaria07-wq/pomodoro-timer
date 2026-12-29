@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://abhinavbagaria07-wq.github.io/pomodoro-timer/sitemap.xml
