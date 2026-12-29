@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A focused Pomodoro timer with customizable sessions, keyboard shortcuts, and offline ambient sounds.">
+  <title>Pomodoro Timer &amp; Soundscapes</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --panel: rgba(30, 41, 59, 0.82);
+      --line: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #fb7185;
+      --accent-2: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(167, 139, 250, 0.18), transparent 32rem),
+        radial-gradient(circle at bottom right, rgba(251, 113, 133, 0.12), transparent 28rem),
+        var(--bg);
+    }
+    main {
+      width: min(980px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 48px 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+      gap: 20px;
+    }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 60px rgba(2, 6, 23, 0.28);
+    }
+    .timer { padding: 32px; text-align: center; }
+    h1 { margin: 0 0 24px; font-size: clamp(1.4rem, 4vw, 2rem); }
+    .mode-row { display: flex; justify-content: center; gap: 8px; }
+    .mode {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: transparent;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .mode.active { color: var(--text); border-color: var(--accent); background: rgba(251, 113, 133, 0.12); }
+    .clock {
+      margin: 28px auto 20px;
+      font-size: clamp(5rem, 16vw, 8.5rem);
+      line-height: 1;
+      font-weight: 750;
+      letter-spacing: -0.07em;
+      font-variant-numeric: tabular-nums;
+    }
+    .actions { display: flex; justify-content: center; gap: 10px; }
+    button {
+      border: 0;
+      border-radius: 12px;
+      font: inherit;
+      cursor: pointer;
+    }
+    .primary {
+      min-width: 140px;
+      padding: 12px 20px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), #e11d48);
+      font-weight: 700;
+    }
+    .secondary { padding: 12px 16px; color: var(--text); background: rgba(148, 163, 184, 0.12); }
+    .settings { padding: 24px; }
+    .settings h2 { margin: 0 0 18px; font-size: 1.1rem; }
+    label { display: grid; gap: 7px; margin-bottom: 14px; color: var(--muted); font-size: 0.9rem; }
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.68);
+      font: inherit;
+    }
+    .status { margin-top: 18px; color: var(--muted); font-size: 0.85rem; text-align: center; }
+    .ambient { grid-column: 1 / -1; padding: 24px; }
+    .ambient-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .ambient h2 { margin: 0; }
+    .sound-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+    .sound {
+      padding: 14px;
+      text-align: left;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--line);
+    }
+    .sound.active { border-color: var(--accent-2); background: rgba(167, 139, 250, 0.12); }
+    .sound small { display: block; margin-top: 4px; color: var(--muted); }
+    .volume { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.85rem; }
+    input[type="range"] { accent-color: var(--accent-2); }
+    @media (max-width: 720px) {
+      main { grid-template-columns: 1fr; padding: 20px 0; }
+      .timer { padding: 24px 16px; }
+      .ambient { grid-column: auto; }
+      .sound-grid { grid-template-columns: 1fr; }
+      .ambient-head { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="panel timer" aria-labelledby="timer-heading">
+      <h1 id="timer-heading">Pomodoro Timer</h1>
+      <div class="mode-row" role="group" aria-label="Timer mode">
+        <button class="mode active" data-mode="focus">Focus</button>
+        <button class="mode" data-mode="short">Short break</button>
+        <button class="mode" data-mode="long">Long break</button>
+      </div>
+      <div class="clock" id="clock" aria-live="polite">25:00</div>
+      <div class="actions">
+        <button class="primary" id="start">Start</button>
+        <button class="secondary" id="reset">Reset</button>
+        <button class="secondary" id="next">Next</button>
+      </div>
+      <p class="status" id="status">Focus session · 0 completed</p>
+    </section>
+
+    <aside class="panel settings" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Session settings</h2>
+      <label>Focus minutes
+        <input id="focus-min" type="number" min="1" max="180" value="25">
+      </label>
+      <label>Short break minutes
+        <input id="short-min" type="number" min="1" max="60" value="5">
+      </label>
+      <label>Long break minutes
+        <input id="long-min" type="number" min="1" max="120" value="15">
+      </label>
+      <label>Sessions per long break
+        <input id="cycle" type="number" min="1" max="12" value="4">
+      </label>
+    </aside>
+
+    <section class="panel ambient" aria-labelledby="ambient-heading">
+      <div class="ambient-head">
+        <h2 id="ambient-heading">Ambient soundscapes</h2>
+        <div class="volume">
+          <label for="volume">Volume</label>
+          <input id="volume" type="range" min="0" max="100" value="35">
+        </div>
+      </div>
+      <div class="sound-grid">
+        <button class="sound" data-sound="brown"><strong>Brown noise</strong><small>Deep, steady masking</small></button>
+        <button class="sound" data-sound="rain"><strong>Soft rain</strong><small>Gentle filtered droplets</small></button>
+        <button class="sound" data-sound="drone"><strong>Warm drone</strong><small>Steady harmonic pad</small></button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const modes = {
+      focus: { label: "Focus", input: "focus-min" },
+      short: { label: "Short break", input: "short-min" },
+      long: { label: "Long break", input: "long-min" }
+    };
+    let mode = "focus";
+    let remaining = 25 * 60;
+    let completed = Number(localStorage.getItem("pomodoroCompleted") || 0);
+    let interval = null;
+    let audioContext = null;
+    let activeNodes = [];
+
+    const clock = document.getElementById("clock");
+    const startButton = document.getElementById("start");
+    const status = document.getElementById("status");
+
+    function duration() {
+      return Math.max(1, Number(document.getElementById(modes[mode].input).value) || 1) * 60;
+    }
+
+    function render() {
+      const minutes = Math.floor(remaining / 60);
+      const seconds = remaining % 60;
+      clock.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+      document.title = interval ? `${clock.textContent} · ${modes[mode].label}` : "Pomodoro Timer & Soundscapes";
+      status.textContent = `${modes[mode].label} session · ${completed} completed`;
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      clearInterval(interval);
+      interval = null;
+      startButton.textContent = "Start";
+      remaining = duration();
+      document.querySelectorAll(".mode").forEach(button =>
+        button.classList.toggle("active", button.dataset.mode === mode));
+      render();
+    }
+
+    function finishSession() {
+      clearInterval(interval);
+      interval = null;
+      startButton.textContent = "Start";
+      if (mode === "focus") {
+        completed += 1;
+        localStorage.setItem("pomodoroCompleted", completed);
+        const cycle = Number(document.getElementById("cycle").value) || 4;
+        setMode(completed % cycle === 0 ? "long" : "short");
+      } else {
+        setMode("focus");
+      }
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("Pomodoro complete", { body: `${modes[mode].label} is ready.` });
+      }
+      render();
+    }
+
+    startButton.addEventListener("click", () => {
+      if (interval) {
+        clearInterval(interval);
+        interval = null;
+        startButton.textContent = "Start";
+        render();
+        return;
+      }
+      if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+      startButton.textContent = "Pause";
+      interval = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) finishSession();
+        else render();
+      }, 1000);
+    });
+
+    document.getElementById("reset").addEventListener("click", () => setMode(mode));
+    document.getElementById("next").addEventListener("click", () => {
+      const cycle = Number(document.getElementById("cycle").value) || 4;
+      setMode(mode === "focus" ? (completed > 0 && (completed + 1) % cycle === 0 ? "long" : "short") : "focus");
+    });
+    document.querySelectorAll(".mode").forEach(button =>
+      button.addEventListener("click", () => setMode(button.dataset.mode)));
+    document.querySelectorAll("#focus-min, #short-min, #long-min").forEach(input =>
+      input.addEventListener("change", () => setMode(mode)));
+
+    function stopSound() {
+      activeNodes.forEach(node => {
+        try { node.stop?.(); } catch (_) {}
+        try { node.disconnect?.(); } catch (_) {}
+      });
+      activeNodes = [];
+    }
+
+    async function playSound(type) {
+      stopSound();
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      await audioContext.resume();
+
+      const gain = audioContext.createGain();
+      gain.gain.value = Number(document.getElementById("volume").value) / 100 * 0.18;
+      gain.connect(audioContext.destination);
+      activeNodes.push(gain);
+
+      if (type === "brown") {
+        const bufferSize = audioContext.sampleRate * 2;
+        const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+        const data = buffer.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          last = (last + (Math.random() * 2 - 1) * 0.02) / 1.02;
+          data[i] = last * 3.5;
+        }
+        const source = audioContext.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(gain);
+        source.start();
+        activeNodes.push(source);
+      } else if (type === "rain") {
+        const source = audioContext.createBufferSource();
+        const buffer = audioContext.createBuffer(1, audioContext.sampleRate * 2, audioContext.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        source.buffer = buffer;
+        source.loop = true;
+        const filter = audioContext.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 1600;
+        source.connect(filter);
+        filter.connect(gain);
+        source.start();
+        activeNodes.push(source, filter);
+      } else {
+        [110, 165, 220].forEach(frequency => {
+          const oscillator = audioContext.createOscillator();
+          oscillator.type = "sine";
+          oscillator.frequency.value = frequency;
+          oscillator.detune.value = Math.random() * 8 - 4;
+          oscillator.connect(gain);
+          oscillator.start();
+          activeNodes.push(oscillator);
+        });
+      }
+    }
+
+    document.querySelectorAll(".sound").forEach(button =>
+      button.addEventListener("click", () => {
+        if (button.classList.contains("active")) {
+          stopSound();
+          button.classList.remove("active");
+        } else {
+          document.querySelectorAll(".sound").forEach(item => item.classList.remove("active"));
+          button.classList.add("active");
+          playSound(button.dataset.sound);
+        }
+      }));
+
+    document.getElementById("volume").addEventListener("input", event => {
+      if (audioContext && activeNodes.length) {
+        const gain = activeNodes.find(node => node instanceof GainNode);
+        if (gain) gain.gain.value = Number(event.target.value) / 100 * 0.18;
+      }
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.target.matches("input")) return;
+      if (event.code === "Space") {
+        event.preventDefault();
+        startButton.click();
+      } else if (event.key.toLower && event.key.toLower() === "r") {
+        document.getElementById("reset").click();
+      } else if (event.key.toLower && event.key.toLower() === "n") {
+        document.getElementById("next").click();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
