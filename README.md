@@ -11,24 +11,6 @@ A clean, responsive Pomodoro focus timer and ambient audio web app built with HT
 ## Local Usage
 Open `index.html` in any modern web browser. All preferences, session notes, and saved links are stored locally via `localStorage`.
 
-## Publishing with GitHub Pages
-1. Push `index.html`, `README.md`, and `.gitignore` to your GitHub repository (`main` branch).
-2. Navigate to **Settings** -> **Pages**.
-3. Under **Build and deployment** -> **Source**, choose **Deploy from a branch**, select **`main`** and **`/ (root)`**, and save.
-
-
-## Search engine setup
-
-The repository includes `robots.txt` and `sitemap.xml` for crawlers. After the site is published:
-
-1. Open the live site and confirm the homepage loads over HTTPS.
-2. Add the exact live URL as a **URL-prefix property** in [Google Search Console](https://search.google.com/search-console).
-3. Complete Google's ownership verification. For a GitHub Pages URL, use one of the verification methods offered by Search Console.
-4. In Search Console, open **Sitemaps** and submit `sitemap.xml`.
-5. Use **URL Inspection** on the homepage and select **Request indexing**.
-6. Recheck indexing and search performance over the following weeks. Indexing and rankings are not guaranteed.
-
-The homepage should use a descriptive page title and meta description, explain the timer in visible text, and link to the sitemap. Avoid keyword stuffing. Share the live page from relevant study/productivity communities where promotion is allowed, and seek genuine links from useful resources rather than buying links.
 
 ## License
 Released under the MIT License.
