@@ -1,0 +1,14 @@
+# OS & editor temporary files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Python / build artifacts (in case you ever keep desktop scripts)
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.spec
