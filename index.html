@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#059669" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Pomodoro Timer" />
+  <meta name="description" content="Use this free online Pomodoro timer to stay focused with customizable work and break sessions, progress tracking, browser notifications, and built-in ambient sounds." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://abhinavbagaria07-wq.github.io/pomodoro-timer/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Free Online Pomodoro Timer with Ambient Sounds" />
+  <meta property="og:description" content="Focus with customizable Pomodoro sessions, short and long breaks, progress tracking, and built-in ambient soundscapes." />
+  <meta property="og:url" content="https://abhinavbagaria07-wq.github.io/pomodoro-timer/" />
+  <meta property="og:site_name" content="Pomodoro Timer" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Free Online Pomodoro Timer with Ambient Sounds" />
+  <meta name="twitter:description" content="A simple focus timer with customizable work sessions, breaks, and built-in ambient sounds." />
+  <title>Free Online Pomodoro Timer with Ambient Sounds</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Pomodoro Timer",
+    "url": "https://abhinavbagaria07-wq.github.io/pomodoro-timer/",
+    "description": "A free online Pomodoro timer with customizable focus and break sessions, progress tracking, browser notifications, and built-in ambient soundscapes.",
+    "applicationCategory": "ProductivityApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires a modern web browser with JavaScript enabled",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <!-- Load Inter font and Tailwind CSS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Configure Tailwind with Inter font and system dark/light preference
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Tabular numerals keep countdown digits aligned without layout jitter */
+    .tabular-timer {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+
+    /* Smooth SVG circular ring transition */
+    .progress-ring__circle {
+      transition: stroke-dashoffset 0.35s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Gentle breathing glow when timer is running */
+    @keyframes gentlePulse {
+      0%, 100% {
+        opacity: 0.45;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.72;
+        transform: scale(1.03);
+      }
+    }
+
+    .ambient-glow {
+      animation: gentlePulse 4s ease-in-out infinite;
+    }
+
+    /* Prevent accidental double-tap zoom and text selection on interactive buttons/controls */
+    button,
+    [role="tab"],
+    input[type="range"] {
+      touch-action: manipulation;
+    }
+
+    /* Hide spin buttons on compact number inputs while keeping native stepping */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="min-h-dvh overflow-x-hidden bg-stone-50 dark:bg-zinc-950 text-stone-800 dark:text-stone-100 antialiased selection:bg-emerald-200 selection:text-emerald-950 transition-colors duration-300" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+
+  <!-- Main Centered Study & Audio Layout -->
+  <main class="w-full max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-7 lg:py-8">
+
+    <!-- Top Header: Neutral Title & Sound/Notification Controls -->
+    <header class="flex flex-wrap items-center justify-between gap-2.5 mb-5 sm:mb-6">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="modeDot" class="inline-block w-2.5 h-2.5 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400 transition-colors duration-300"></span>
+        <h1 class="text-base sm:text-lg lg:text-xl font-semibold tracking-tight text-stone-800 dark:text-stone-100 truncate">
+          Pomodoro Timer
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Theme selector: cycles through Light, Dark, and System -->
+        <button
+          id="themeToggleBtn"
+          type="button"
+          aria-label="Change colour theme"
+          class="min-h-[40px] sm:min-h-[42px] px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300 bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 hover:bg-stone-100 dark:hover:bg-zinc-800/80 active:scale-[0.98] transition-all cursor-pointer"
+          title="Cycle Light, Dark, and System themes"
+        >
+          <span id="themeLabel">Theme: System</span>
+        </button>
+
+        <!-- Optional Browser Notification Toggle -->
+        <button
+          id="notifyToggleBtn"
+          type="button"
+          aria-pressed="false"
+          class="min-h-[40px] sm:min-h-[42px] px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300 bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 hover:bg-stone-100 dark:hover:bg-zinc-800/80 active:scale-[0.98] transition-all cursor-pointer"
+          title="Toggle browser notifications when a session ends"
+        >
+          <span id="notifyLabel">Notify: Off</span>
+        </button>
+
+        <!-- Custom Durations Drawer Toggle -->
+        <button
+          id="customizeToggleBtn"
+          type="button"
+          aria-expanded="false"
+          class="min-h-[40px] sm:min-h-[42px] px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300 bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 hover:bg-stone-100 dark:hover:bg-zinc-800/80 active:scale-[0.98] transition-all cursor-pointer"
+        >
+          Durations
+        </button>
+
+        <!-- Sound / Chime Mute Toggle -->
+        <button
+          id="soundToggleBtn"
+          type="button"
+          aria-label="Toggle timer chime sound"
+          aria-pressed="false"
+          class="min-h-[40px] min-w-[40px] sm:min-h-[42px] sm:min-w-[42px] p-2.5 rounded-xl flex items-center justify-center text-stone-600 dark:text-stone-300 bg-white dark:bg-zinc-900 border border-stone-200/80 dark:border-zinc-800 hover:bg-stone-100 dark:hover:bg-zinc-800/80 active:scale-[0.98] transition-all cursor-pointer"
+          title="Timer Chime: On"
+        >
+          <!-- Unmuted Icon -->
+          <svg id="soundOnIcon" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.07 4.93a10 10 0 010 14.14"></path>
+          </svg>
+          <!-- Muted Icon -->
+          <svg id="soundOffIcon" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-stone-400 dark:text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <line x1="23" y1="9" x2="17" y2="15" stroke-linecap="round"></line>
+            <line x1="17" y1="9" x2="23" y2="15" stroke-linecap="round"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section aria-labelledby="intro-heading" class="mb-5 sm:mb-6 max-w-3xl">
+      <h2 id="intro-heading" class="text-sm sm:text-base font-semibold tracking-tight text-stone-800 dark:text-stone-100">
+        A simple online Pomodoro timer for focused work
+      </h2>
+      <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-stone-600 dark:text-zinc-400">
+        Plan focused work sessions with a free Pomodoro timer that lets you customize focus periods, short breaks, long breaks, and cycle length. Track completed sessions, add a note for your current task, and use optional browser notifications. For a calmer workspace, play built-in Brown Noise, Soft Rain, or Warm Drone, or connect a music link from Spotify, YouTube, YouTube Music, or SoundCloud.
+      </p>
+    </section>
+
+    <!-- Two-Column Responsive Grid: Timer on Left, Music & Soundscapes on Right -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN: Clean Pomodoro Timer -->
+      <div class="lg:col-span-6 flex flex-col gap-3.5 sm:gap-4 min-w-0">
+        <section class="relative bg-white dark:bg-zinc-900/90 border border-stone-200/80 dark:border-zinc-800/90 rounded-3xl p-4 sm:p-6 lg:p-7 shadow-sm">
+
+          <!-- Mode Selector Pills -->
+          <nav aria-label="Timer modes" class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-stone-100 dark:bg-zinc-800/80 mb-4">
+            <button
+              id="mode-focus"
+              type="button"
+              data-mode="focus"
+              class="mode-btn min-h-[42px] py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer bg-white dark:bg-zinc-900 text-emerald-700 dark:text-emerald-400 shadow-xs"
+            >
+              Focus
+            </button>
+            <button
+              id="mode-shortBreak"
+              type="button"
+              data-mode="shortBreak"
+              class="mode-btn min-h-[42px] py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200"
+            >
+              Short Break
+            </button>
+            <button
+              id="mode-longBreak"
+              type="button"
+              data-mode="longBreak"
+              class="mode-btn min-h-[42px] py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200"
+            >
+              Long Break
+            </button>
+          </nav>
+
+          <!-- Current Session / Task Note (Saved to localStorage) -->
+          <div class="mb-4">
+            <label for="sessionNoteInput" class="sr-only">Current session note</label>
+            <div class="relative">
+              <input
+                id="sessionNoteInput"
+                type="text"
+                maxlength="120"
+                enterkeyhint="done"
+                placeholder="Current session note (saved automatically)..."
+                class="w-full min-h-[44px] px-3.5 py-2.5 pr-10 rounded-2xl bg-stone-50 dark:bg-zinc-950/70 border border-stone-200/80 dark:border-zinc-800 text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition-all"
+              />
+              <button
+                id="clearSessionNoteBtn"
+                type="button"
+                aria-label="Clear session note"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-zinc-200 cursor-pointer"
+                title="Clear note"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Circular Progress Ring & Countdown Display -->
+          <div class="relative flex items-center justify-center my-2">
+            <!-- Subtle ambient glow -->
+            <div
+              id="ambientGlow"
+              class="ambient-glow absolute w-48 h-48 sm:w-60 sm:h-60 rounded-full bg-emerald-500/10 dark:bg-emerald-400/10 blur-2xl pointer-events-none"
+            ></div>
+
+            <!-- Responsive SVG Ring -->
+            <div class="relative w-52 h-52 sm:w-64 sm:h-64 flex items-center justify-center">
+              <svg class="w-full h-full" viewBox="0 0 240 240">
+                <!-- Background Track -->
+                <circle
+                  cx="120"
+                  cy="120"
+                  r="104"
+                  fill="none"
+                  stroke-width="10"
+                  class="stroke-stone-200/75 dark:stroke-zinc-800"
+                />
+                <!-- Active Progress Arc -->
+                <circle
+                  id="progressCircle"
+                  cx="120"
+                  cy="120"
+                  r="104"
+                  fill="none"
+                  stroke-width="10"
+                  stroke-linecap="round"
+                  class="progress-ring__circle stroke-emerald-600 dark:stroke-emerald-400"
+                />
+              </svg>
+
+              <!-- Center Time Display -->
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-5">
+                <span
+                  id="modeStatusLabel"
+                  class="text-[11px] font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1"
+                >
+                  Focus Session
+                </span>
+                <div
+                  id="timeDisplay"
+                  class="tabular-timer text-5xl sm:text-6xl font-bold text-stone-900 dark:text-white select-none"
+                >
+                  25:00
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Linear Progress Bar -->
+          <div class="w-full h-1.5 bg-stone-100 dark:bg-zinc-800 rounded-full overflow-hidden mt-4 mb-6">
+            <div
+              id="linearProgressBar"
+              class="h-full bg-emerald-600 dark:bg-emerald-400 rounded-full transition-all duration-300 ease-out"
+              style="width: 100%;"
+            ></div>
+          </div>
+
+          <!-- Timer Controls: Start/Pause, Reset, Skip to Next Session -->
+          <div class="grid grid-cols-2 sm:flex sm:flex-row items-center justify-center gap-2.5">
+            <button
+              id="startPauseBtn"
+              type="button"
+              class="col-span-2 sm:col-span-1 w-full sm:w-auto sm:min-w-[9.5rem] min-h-[46px] py-3 px-6 rounded-2xl font-semibold text-sm sm:text-base text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+            >
+              Start
+            </button>
+
+            <button
+              id="resetBtn"
+              type="button"
+              class="w-full sm:w-auto min-h-[44px] py-3 px-4 rounded-2xl font-medium text-sm text-stone-700 dark:text-zinc-200 bg-stone-100 hover:bg-stone-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700/80 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              Reset
+            </button>
+
+            <button
+              id="skipBtn"
+              type="button"
+              class="w-full sm:w-auto min-h-[44px] py-3 px-4 rounded-2xl font-medium text-xs sm:text-sm text-stone-600 hover:text-stone-900 dark:text-zinc-300 dark:hover:text-white bg-stone-50 hover:bg-stone-100 dark:bg-zinc-800/50 dark:hover:bg-zinc-800 border border-stone-200/70 dark:border-zinc-700/70 active:scale-[0.98] transition-all cursor-pointer"
+              title="Skip to next session"
+            >
+              Next Session
+            </button>
+          </div>
+
+          <!-- Session Completion Banner (No alert() dialogs) -->
+          <div
+            id="sessionBanner"
+            role="status"
+            aria-live="polite"
+            class="hidden mt-5 p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200"
+          >
+            <span id="sessionBannerText" class="font-medium"></span>
+            <button
+              id="dismissBannerBtn"
+              type="button"
+              class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/70 hover:bg-emerald-200 dark:hover:bg-emerald-800 transition-colors cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+
+          <!-- Collapsible Custom Durations Panel -->
+          <div
+            id="customDurationsPanel"
+            class="hidden mt-6 pt-5 border-t border-stone-200/80 dark:border-zinc-800"
+          >
+            <form id="customSessionForm" class="flex flex-col gap-3.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+                  Custom Session Settings
+                </h2>
+                <button
+                  id="restoreDefaultsBtn"
+                  type="button"
+                  class="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  Reset 25 / 5 / 15 / 4
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <!-- Focus Minutes -->
+                <div class="p-3 rounded-2xl bg-stone-50 dark:bg-zinc-950/60 border border-stone-200/70 dark:border-zinc-800">
+                  <label for="focusMinutesInput" class="block text-xs font-medium text-stone-600 dark:text-zinc-400 mb-2">
+                    Focus (min)
+                  </label>
+                  <div class="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      data-adjust="focus"
+                      data-delta="-1"
+                      aria-label="Decrease focus minutes"
+                      class="adjust-btn w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 flex items-center justify-center text-sm font-medium text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 active:scale-[0.97] cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <input
+                      id="focusMinutesInput"
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      max="180"
+                      value="25"
+                      class="w-11 text-center bg-transparent font-semibold text-sm text-stone-900 dark:text-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      data-adjust="focus"
+                      data-delta="1"
+                      aria-label="Increase focus minutes"
+                      class="adjust-btn w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 flex items-center justify-center text-sm font-medium text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 active:scale-[0.97] cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Short Break Minutes -->
+                <div class="p-3 rounded-2xl bg-stone-50 dark:bg-zinc-950/60 border border-stone-200/70 dark:border-zinc-800">
+                  <label for="shortBreakMinutesInput" class="block text-xs font-medium text-stone-600 dark:text-zinc-400 mb-2">
+                    Short Break
+                  </label>
+                  <div class="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      data-adjust="shortBreak"
+                      data-delta="-1"
+                      aria-label="Decrease short break minutes"
+                      class="adjust-btn w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 flex items-center justify-center text-sm font-medium text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 active:scale-[0.97] cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <input
+                      id="shortBreakMinutesInput"
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      max="60"
+                      value="5"
+                      class="w-11 text-center bg-transparent font-semibold text-sm text-stone-900 dark:text-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      data-adjust="shortBreak"
+                      data-delta="1"
+                      aria-label="Increase short break minutes"
+                      class="adjust-btn w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 flex items-center justify-center text-sm font-medium text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 active:scale-[0.97] cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Long Break Minutes -->
+                <div class="p-3 rounded-2xl bg-stone-50 dark:bg-zinc-950/60 border border-stone-200/70 dark:border-zinc-800">
+                  <label for="longBreakMinutesInput" class="block text-xs font-medium text-stone-600 dark:text-zinc-400 mb-2">
+                    Long Break
+                  </label>
+                  <div class="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      data-adjust="longBreak"
+                      data-delta="-1"
+                      aria-label="Decrease long break minutes"
+                      class="adjust-btn w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 flex items-center justify-center text-sm font-medium text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 active:scale-[0.97] cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <input
+                      id="longBreakMinutesInput"
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      max="90"
+                      value="15"
+                      class="w-11 text-center bg-transparent font-semibold text-sm text-stone-900 dark:text-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      data-adjust="longBreak"
+                      data-delta="1"
+                      aria-label="Increase long break minutes"
+                      class="adjust-btn w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 flex items-center justify-center text-sm font-medium text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 active:scale-[0.97] cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Sessions Before Long Break -->
+                <div class="p-3 rounded-2xl bg-stone-50 dark:bg-zinc-950/60 border border-stone-200/70 dark:border-zinc-800">
+                  <label for="cycleLengthInput" class="block text-xs font-medium text-stone-600 dark:text-zinc-400 mb-2">
+                    Cycle Length
+                  </label>
+                  <div class="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      data-adjust="cycleLength"
+                      data-delta="-1"
+                      aria-label="Decrease sessions before long break"
+                      class="adjust-btn w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 flex items-center justify-center text-sm font-medium text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 active:scale-[0.97] cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <input
+                      id="cycleLengthInput"
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      max="10"
+                      value="4"
+                      class="w-11 text-center bg-transparent font-semibold text-sm text-stone-900 dark:text-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      data-adjust="cycleLength"
+                      data-delta="1"
+                      aria-label="Increase sessions before long break"
+                      class="adjust-btn w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 flex items-center justify-center text-sm font-medium text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 active:scale-[0.97] cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+                <span class="text-[11px] text-stone-500 dark:text-zinc-400">
+                  Saves automatically. Shortcuts: Space = Start/Pause, R = Reset, N = Next.
+                </span>
+                <button
+                  id="applyCustomSessionBtn"
+                  type="submit"
+                  class="w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 transition-all cursor-pointer shrink-0"
+                >
+                  Apply &amp; Save
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Session Cycle & Completed Sessions Footer Card -->
+        <section class="bg-white dark:bg-zinc-900/90 border border-stone-200/80 dark:border-zinc-800/90 rounded-2xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="text-xs sm:text-sm text-stone-600 dark:text-zinc-300">
+              Completed Focus:
+              <span id="completedFocusCount" class="font-semibold text-stone-900 dark:text-white">0</span>
+            </div>
+
+            <!-- Dynamic Session Cycle Indicator Dots -->
+            <div id="cycleDots" class="flex items-center gap-1.5" aria-label="Session cycle progress"></div>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs text-stone-500 dark:text-zinc-400">
+            <span id="cycleHint">4 focus sessions = 1 long break</span>
+            <button
+              id="resetSessionsBtn"
+              type="button"
+              class="font-medium text-stone-500 hover:text-stone-800 dark:text-zinc-400 dark:hover:text-zinc-200 hover:underline underline-offset-2 cursor-pointer"
+            >
+              Reset count
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: Integrated Music Player & Built-In Soundscapes Widget -->
+      <section class="lg:col-span-6 min-w-0 bg-white dark:bg-zinc-900/90 border border-stone-200/80 dark:border-zinc-800/90 rounded-3xl p-4 sm:p-6 lg:p-7 shadow-sm flex flex-col gap-4 sm:gap-5">
+
+        <!-- Widget Header & Mode Switcher Tabs -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-semibold tracking-tight text-stone-800 dark:text-stone-100">
+              Audio &amp; Soundscapes
+            </h2>
+            <p class="text-xs text-stone-500 dark:text-zinc-400">
+              Connect streaming links or play built-in ambient audio
+            </p>
+          </div>
+
+          <div role="tablist" aria-label="Audio source mode" class="grid grid-cols-2 p-1 rounded-2xl bg-stone-100 dark:bg-zinc-800/80 shrink-0 w-full sm:w-auto">
+            <button
+              id="tabConnectLink"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-audio-tab="link"
+              class="audio-tab-btn min-h-[38px] py-2 px-3 rounded-xl text-xs font-medium transition-all cursor-pointer bg-white dark:bg-zinc-900 text-stone-900 dark:text-white shadow-xs"
+            >
+              Connect Link
+            </button>
+            <button
+              id="tabSoundscapes"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-audio-tab="soundscape"
+              class="audio-tab-btn min-h-[38px] py-2 px-3 rounded-xl text-xs font-medium transition-all cursor-pointer text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200"
+            >
+              Soundscapes
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB A: CONNECT LINK (Spotify / YouTube / YouTube Music / SoundCloud) -->
+        <div id="panelConnectLink" class="flex flex-col gap-4">
+
+          <!-- URL / URI Input + Load & Save Actions -->
+          <form id="linkForm" class="flex flex-col sm:flex-row gap-2">
+            <label for="mediaUrlInput" class="sr-only">Paste Spotify, YouTube, YouTube Music, or SoundCloud link</label>
+            <input
+              id="mediaUrlInput"
+              type="url"
+              inputmode="url"
+              enterkeyhint="go"
+              placeholder="Paste Spotify, YouTube, YT Music, or SoundCloud URL/URI..."
+              class="flex-1 min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-stone-50 dark:bg-zinc-950/70 border border-stone-200/80 dark:border-zinc-800 text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition-all"
+            />
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="loadMediaBtn"
+                type="submit"
+                class="flex-1 sm:flex-none min-h-[44px] px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 active:scale-[0.98] transition-all cursor-pointer"
+              >
+                Load
+              </button>
+              <button
+                id="saveMediaBtn"
+                type="button"
+                class="min-h-[44px] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-medium text-stone-700 dark:text-zinc-200 bg-stone-100 hover:bg-stone-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700/80 active:scale-[0.98] transition-all cursor-pointer"
+                title="Save link to your local list"
+              >
+                Save
+              </button>
+            </div>
+          </form>
+
+          <!-- Paste-Ready Sample Presets -->
+          <div>
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 mb-2">
+              Quick Sample Links
+            </span>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                data-sample-url="https://open.spotify.com/playlist/37i9dQZF1DX8Ueb9Wv5yrS"
+                data-sample-title="Lo-Fi Beats (Spotify)"
+                class="sample-link-btn min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-50 dark:bg-zinc-950/60 border border-stone-200/80 dark:border-zinc-800 text-stone-700 dark:text-zinc-300 hover:border-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 active:scale-[0.98] transition-all cursor-pointer"
+              >
+                Lo-Fi Beats
+              </button>
+              <button
+                type="button"
+                data-sample-url="https://open.spotify.com/playlist/37i9dQZF1DWZeK9RdUKQll"
+                data-sample-title="Deep Focus (Spotify)"
+                class="sample-link-btn min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-50 dark:bg-zinc-950/60 border border-stone-200/80 dark:border-zinc-800 text-stone-700 dark:text-zinc-300 hover:border-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 active:scale-[0.98] transition-all cursor-pointer"
+              >
+                Deep Focus
+              </button>
+              <button
+                type="button"
+                data-sample-url="https://www.youtube.com/watch?v=jfKfPfyJRdk"
+                data-sample-title="Lo-Fi Study Radio (YouTube)"
+                class="sample-link-btn min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-50 dark:bg-zinc-950/60 border border-stone-200/80 dark:border-zinc-800 text-stone-700 dark:text-zinc-300 hover:border-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 active:scale-[0.98] transition-all cursor-pointer"
+              >
+                YouTube Study Stream
+              </button>
+              <button
+                type="button"
+                data-sample-url="https://soundcloud.com/lofi_hiphop_beats"
+                data-sample-title="Ambient / Beats (SoundCloud)"
+                class="sample-link-btn min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-50 dark:bg-zinc-950/60 border border-stone-200/80 dark:border-zinc-800 text-stone-700 dark:text-zinc-300 hover:border-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 active:scale-[0.98] transition-all cursor-pointer"
+              >
+                Ambient Rain / SoundCloud
+              </button>
+            </div>
+          </div>
+
+          <!-- Feedback / Embed Limitation Note -->
+          <div
+            id="mediaFeedbackBox"
+            class="hidden p-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200"
+          ></div>
+
+          <!-- Embedded Player Container -->
+          <div class="rounded-2xl overflow-hidden border border-stone-200/80 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-950/70">
+            <div id="embedStage" class="w-full min-h-[220px] flex flex-col items-center justify-center p-4 text-center">
+              <p class="text-xs sm:text-sm font-medium text-stone-700 dark:text-zinc-200">
+                No link loaded yet
+              </p>
+              <p class="text-xs text-stone-500 dark:text-zinc-400 mt-1 max-w-sm">
+                Paste a Spotify track/album/playlist URL or URI, a YouTube / YouTube Music link, or a SoundCloud link above.
+              </p>
+            </div>
+
+            <!-- Active Link Bar & External Fallback Link -->
+            <div
+              id="externalLinkBar"
+              class="hidden px-4 py-2.5 bg-stone-100/80 dark:bg-zinc-900 border-t border-stone-200/70 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs"
+            >
+              <span id="activeProviderBadge" class="font-medium text-stone-600 dark:text-zinc-300 truncate"></span>
+              <a
+                id="openExternalAnchor"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline shrink-0"
+              >
+                Open in App / Browser ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Saved Links / Queue List (Persisted in localStorage) -->
+          <div class="pt-1">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+                Saved Links Queue
+              </h3>
+              <span id="savedQueueCount" class="text-[11px] text-stone-400 dark:text-zinc-500">0 saved</span>
+            </div>
+            <ul id="savedLinksList" class="flex flex-col gap-1.5 max-h-44 overflow-y-auto pr-0.5"></ul>
+          </div>
+        </div>
+
+        <!-- TAB B: BUILT-IN SOUNDSCAPES (Web Audio API — No Login Needed) -->
+        <div id="panelSoundscapes" class="hidden flex flex-col gap-5">
+          <div class="p-4 rounded-2xl bg-stone-50 dark:bg-zinc-950/70 border border-stone-200/80 dark:border-zinc-800">
+            <div class="flex items-center justify-between gap-3 mb-4">
+              <div>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  Built-In Generator
+                </span>
+                <h3 id="soundscapeTitle" class="text-base font-semibold text-stone-900 dark:text-white mt-0.5">
+                  Brown Noise
+                </h3>
+                <p id="soundscapeDesc" class="text-xs text-stone-500 dark:text-zinc-400">
+                  Deep, low-frequency rumble to mask background noise
+                </p>
+              </div>
+
+              <button
+                id="soundscapePlayBtn"
+                type="button"
+                class="px-5 py-2.5 rounded-2xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950 shadow-sm active:scale-[0.99] transition-all cursor-pointer shrink-0"
+              >
+                Play
+              </button>
+            </div>
+
+            <!-- Soundscape Track Selector -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-5">
+              <button
+                type="button"
+                data-soundscape="brown"
+                class="soundscape-track-btn p-3 rounded-2xl border text-left transition-all cursor-pointer border-emerald-600 dark:border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40"
+              >
+                <div class="text-xs font-semibold text-stone-900 dark:text-white">Brown Noise</div>
+                <div class="text-[11px] text-stone-500 dark:text-zinc-400 mt-0.5">Warm deep rumble</div>
+              </button>
+
+              <button
+                type="button"
+                data-soundscape="rain"
+                class="soundscape-track-btn p-3 rounded-2xl border text-left transition-all cursor-pointer border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-400"
+              >
+                <div class="text-xs font-semibold text-stone-900 dark:text-white">Soft Rain</div>
+                <div class="text-[11px] text-stone-500 dark:text-zinc-400 mt-0.5">Gentle filtered droplets</div>
+              </button>
+
+              <button
+                type="button"
+                data-soundscape="drone"
+                class="soundscape-track-btn p-3 rounded-2xl border text-left transition-all cursor-pointer border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-400"
+              >
+                <div class="text-xs font-semibold text-stone-900 dark:text-white">Warm Drone</div>
+                <div class="text-[11px] text-stone-500 dark:text-zinc-400 mt-0.5">Steady harmonic pad</div>
+              </button>
+            </div>
+
+            <!-- Volume Slider -->
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <label for="soundscapeVolumeSlider" class="font-medium text-stone-600 dark:text-zinc-300">
+                  Volume
+                </label>
+                <span id="soundscapeVolumeLabel" class="font-semibold text-stone-700 dark:text-zinc-200">45%</span>
+              </div>
+              <input
+                id="soundscapeVolumeSlider"
+                type="range"
+                min="0"
+                max="100"
+                value="45"
+                class="w-full accent-emerald-600 dark:accent-emerald-400 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          <p class="text-xs text-stone-500 dark:text-zinc-400">
+            Generated locally in your browser with the Web Audio API—works offline with no login required.
+          </p>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Pomodoro Timer + Connected Media Embeds + Web Audio Soundscapes
+     * - Persists timer durations, session counts, sound preferences, active media link,
+     *   and saved links queue in localStorage.
+     * - Parses Spotify URLs/URIs, YouTube / YouTube Music URLs, and SoundCloud URLs.
+     * - Generates Brown Noise, Soft Rain, and Warm Drone via Web Audio API.
+     */
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'clean_pomodoro_audio_state_v1';
+      const THEME_STORAGE_KEY = 'clean_pomodoro_theme_v1';
+      const THEME_ORDER = ['system', 'light', 'dark'];
+      let currentTheme = 'system';
+
+      const DEFAULT_DURATIONS = {
+        focus: 25,
+        shortBreak: 5,
+        longBreak: 15,
+      };
+      const DEFAULT_CYCLE_LENGTH = 4;
+      const DEFAULT_SAVED_LINKS = [
+        {
+          id: 'sample-spotify-lofi',
+          title: 'Lo-Fi Beats (Spotify)',
+          url: 'https://open.spotify.com/playlist/37i9dQZF1DX8Ueb9Wv5yrS',
+        },
+        {
+          id: 'sample-spotify-focus',
+          title: 'Deep Focus (Spotify)',
+          url: 'https://open.spotify.com/playlist/37i9dQZF1DWZeK9RdUKQll',
+        },
+        {
+          id: 'sample-yt-lofi',
+          title: 'Lo-Fi Study Radio (YouTube)',
+          url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
+        },
+      ];
+
+      const SOUNDSCAPE_META = {
+        brown: {
+          title: 'Brown Noise',
+          desc: 'Deep, low-frequency rumble to mask background noise',
+        },
+        rain: {
+          title: 'Soft Rain',
+          desc: 'Gentle filtered droplets and steady light rainfall',
+        },
+        drone: {
+          title: 'Warm Drone',
+          desc: 'Steady harmonic pad for calm, uninterrupted reading',
+        },
+      };
+
+      const RING_RADIUS = 104;
+      const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+      const state = {
+        mode: 'focus', // 'focus' | 'shortBreak' | 'longBreak'
+        durations: { ...DEFAULT_DURATIONS },
+        sessionsBeforeLongBreak: DEFAULT_CYCLE_LENGTH,
+        sessionNote: '',
+        remainingSeconds: DEFAULT_DURATIONS.focus * 60,
+        totalSeconds: DEFAULT_DURATIONS.focus * 60,
+        isRunning: false,
+        endTimestamp: null,
+        completedFocus: 0,
+        cycleStep: 0, // 0..sessionsBeforeLongBreak
+        isMuted: false,
+        notificationsEnabled: false,
+        activeAudioTab: 'link', // 'link' | 'soundscape'
+        currentMediaUrl: '',
+        savedLinks: [...DEFAULT_SAVED_LINKS],
+        soundscapeType: 'brown', // 'brown' | 'rain' | 'drone'
+        soundscapePlaying: false,
+        soundscapeVolume: 45, // 0..100
+      };
+
+      let timerIntervalId = null;
+      let chimeAudioCtx = null;
+
+      // Web Audio Soundscape Graph Nodes
+      let scCtx = null;
+      let scMasterGain = null;
+      let scSourceNode = null;
+      let scFilterNode = null;
+      let scSecondaryOsc = null;
+      let scRainTimerId = null;
+
+      const els = {
+        modeButtons: document.querySelectorAll('.mode-btn'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        themeLabel: document.getElementById('themeLabel'),
+        modeDot: document.getElementById('modeDot'),
+        modeStatusLabel: document.getElementById('modeStatusLabel'),
+        sessionNoteInput: document.getElementById('sessionNoteInput'),
+        clearSessionNoteBtn: document.getElementById('clearSessionNoteBtn'),
+        timeDisplay: document.getElementById('timeDisplay'),
+        progressCircle: document.getElementById('progressCircle'),
+        linearProgressBar: document.getElementById('linearProgressBar'),
+        ambientGlow: document.getElementById('ambientGlow'),
+        startPauseBtn: document.getElementById('startPauseBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        skipBtn: document.getElementById('skipBtn'),
+        notifyToggleBtn: document.getElementById('notifyToggleBtn'),
+        notifyLabel: document.getElementById('notifyLabel'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        soundOnIcon: document.getElementById('soundOnIcon'),
+        soundOffIcon: document.getElementById('soundOffIcon'),
+        customizeToggleBtn: document.getElementById('customizeToggleBtn'),
+        customDurationsPanel: document.getElementById('customDurationsPanel'),
+        customSessionForm: document.getElementById('customSessionForm'),
+        restoreDefaultsBtn: document.getElementById('restoreDefaultsBtn'),
+        focusMinutesInput: document.getElementById('focusMinutesInput'),
+        shortBreakMinutesInput: document.getElementById('shortBreakMinutesInput'),
+        longBreakMinutesInput: document.getElementById('longBreakMinutesInput'),
+        cycleLengthInput: document.getElementById('cycleLengthInput'),
+        adjustButtons: document.querySelectorAll('.adjust-btn'),
+        completedFocusCount: document.getElementById('completedFocusCount'),
+        cycleDots: document.getElementById('cycleDots'),
+        cycleHint: document.getElementById('cycleHint'),
+        resetSessionsBtn: document.getElementById('resetSessionsBtn'),
+        sessionBanner: document.getElementById('sessionBanner'),
+        sessionBannerText: document.getElementById('sessionBannerText'),
+        dismissBannerBtn: document.getElementById('dismissBannerBtn'),
+        // Audio widget elements
+        audioTabButtons: document.querySelectorAll('.audio-tab-btn'),
+        panelConnectLink: document.getElementById('panelConnectLink'),
+        panelSoundscapes: document.getElementById('panelSoundscapes'),
+        linkForm: document.getElementById('linkForm'),
+        mediaUrlInput: document.getElementById('mediaUrlInput'),
+        loadMediaBtn: document.getElementById('loadMediaBtn'),
+        saveMediaBtn: document.getElementById('saveMediaBtn'),
+        sampleLinkButtons: document.querySelectorAll('.sample-link-btn'),
+        mediaFeedbackBox: document.getElementById('mediaFeedbackBox'),
+        embedStage: document.getElementById('embedStage'),
+        externalLinkBar: document.getElementById('externalLinkBar'),
+        activeProviderBadge: document.getElementById('activeProviderBadge'),
+        openExternalAnchor: document.getElementById('openExternalAnchor'),
+        savedQueueCount: document.getElementById('savedQueueCount'),
+        savedLinksList: document.getElementById('savedLinksList'),
+        // Soundscape controls
+        soundscapeTitle: document.getElementById('soundscapeTitle'),
+        soundscapeDesc: document.getElementById('soundscapeDesc'),
+        soundscapePlayBtn: document.getElementById('soundscapePlayBtn'),
+        soundscapeTrackButtons: document.querySelectorAll('.soundscape-track-btn'),
+        soundscapeVolumeSlider: document.getElementById('soundscapeVolumeSlider'),
+        soundscapeVolumeLabel: document.getElementById('soundscapeVolumeLabel'),
+      };
+
+      els.progressCircle.style.strokeDasharray = `${RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`;
+
+      /**
+       * Saves persistent preferences, timer progress, and saved links to localStorage.
+       */
+      function saveToStorage() {
+        try {
+          const payload = {
+            mode: state.mode,
+            durations: state.durations,
+            sessionsBeforeLongBreak: state.sessionsBeforeLongBreak,
+            sessionNote: state.sessionNote,
+            remainingSeconds: state.remainingSeconds,
+            totalSeconds: state.totalSeconds,
+            completedFocus: state.completedFocus,
+            cycleStep: state.cycleStep,
+            isMuted: state.isMuted,
+            notificationsEnabled: state.notificationsEnabled,
+            activeAudioTab: state.activeAudioTab,
+            currentMediaUrl: state.currentMediaUrl,
+            savedLinks: state.savedLinks,
+            soundscapeType: state.soundscapeType,
+            soundscapeVolume: state.soundscapeVolume,
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          // Ignore storage quota or private mode errors
+        }
+      }
+
+      /**
+       * Loads saved state from localStorage if available.
+       */
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+
+          if (parsed.durations && typeof parsed.durations === 'object') {
+            state.durations.focus = clampInt(parsed.durations.focus, 1, 180, DEFAULT_DURATIONS.focus);
+            state.durations.shortBreak = clampInt(parsed.durations.shortBreak, 1, 60, DEFAULT_DURATIONS.shortBreak);
+            state.durations.longBreak = clampInt(parsed.durations.longBreak, 1, 90, DEFAULT_DURATIONS.longBreak);
+          }
+
+          state.sessionsBeforeLongBreak = clampInt(
+            parsed.sessionsBeforeLongBreak,
+            1,
+            10,
+            DEFAULT_CYCLE_LENGTH
+          );
+
+          if (typeof parsed.sessionNote === 'string') {
+            state.sessionNote = parsed.sessionNote.slice(0, 120);
+          }
+
+          if (['focus', 'shortBreak', 'longBreak'].includes(parsed.mode)) {
+            state.mode = parsed.mode;
+          }
+
+          state.totalSeconds = state.durations[state.mode] * 60;
+          if (typeof parsed.remainingSeconds === 'number' && parsed.remainingSeconds > 0 && parsed.remainingSeconds <= state.totalSeconds) {
+            state.remainingSeconds = Math.floor(parsed.remainingSeconds);
+          } else {
+            state.remainingSeconds = state.totalSeconds;
+          }
+
+          state.completedFocus = clampInt(parsed.completedFocus, 0, 9999, 0);
+          state.cycleStep = clampInt(parsed.cycleStep, 0, state.sessionsBeforeLongBreak, 0);
+
+          if (typeof parsed.isMuted === 'boolean') {
+            state.isMuted = parsed.isMuted;
+          }
+          if (typeof parsed.notificationsEnabled === 'boolean') {
+            state.notificationsEnabled = parsed.notificationsEnabled;
+          }
+          if (parsed.activeAudioTab === 'link' || parsed.activeAudioTab === 'soundscape') {
+            state.activeAudioTab = parsed.activeAudioTab;
+          }
+          if (typeof parsed.currentMediaUrl === 'string') {
+            state.currentMediaUrl = parsed.currentMediaUrl;
+          }
+          if (Array.isArray(parsed.savedLinks)) {
+            state.savedLinks = parsed.savedLinks
+              .filter((item) => item && typeof item.url === 'string' && item.url.trim().length > 0)
+              .slice(0, 30)
+              .map((item, idx) => ({
+                id: String(item.id || `saved-${idx}`),
+                title: String(item.title || item.url).slice(0, 80),
+                url: item.url.trim(),
+              }));
+          }
+          if (['brown', 'rain', 'drone'].includes(parsed.soundscapeType)) {
+            state.soundscapeType = parsed.soundscapeType;
+          }
+          state.soundscapeVolume = clampInt(parsed.soundscapeVolume, 0, 100, 45);
+        } catch (err) {
+          // Fallback to clean defaults on corrupt JSON
+        }
+      }
+
+      function clampInt(val, min, max, fallback) {
+        const num = parseInt(val, 10);
+        if (Number.isNaN(num)) return fallback;
+        return Math.max(min, Math.min(max, num));
+      }
+
+      /**
+       * Plays a gentle Web Audio API chime when a Pomodoro session ends.
+       */
+      function playCompletionChime() {
+        if (state.isMuted) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!chimeAudioCtx) {
+            chimeAudioCtx = new AudioCtx();
+          }
+          if (chimeAudioCtx.state === 'suspended') {
+            chimeAudioCtx.resume();
+          }
+
+          const now = chimeAudioCtx.currentTime;
+          const notes = [523.25, 659.25, 783.99]; // Soft C5-E5-G5
+
+          notes.forEach((freq, idx) => {
+            const start = now + idx * 0.22;
+            const dur = 1.05;
+            const osc = chimeAudioCtx.createOscillator();
+            const gain = chimeAudioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, start);
+
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(0.065, start + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+            osc.connect(gain);
+            gain.connect(chimeAudioCtx.destination);
+
+            osc.start(start);
+            osc.stop(start + dur + 0.05);
+          });
+        } catch (err) {
+          // Ignore audio context autoplay restrictions
+        }
+      }
+
+      /**
+       * Triggers a browser notification if enabled and permitted.
+       */
+      function sendBrowserNotification(title, body) {
+        if (!state.notificationsEnabled) return;
+        if (!('Notification' in window)) return;
+        if (Notification.permission === 'granted') {
+          try {
+            new Notification(title, { body });
+          } catch (err) {
+            // Ignore notification errors in restricted contexts
+          }
+        }
+      }
+
+      async function toggleNotifications() {
+        if (!('Notification' in window)) {
+          showBanner('Browser notifications are not supported in this browser.');
+          return;
+        }
+
+        if (!state.notificationsEnabled) {
+          if (Notification.permission === 'granted') {
+            state.notificationsEnabled = true;
+            showBanner('Browser notifications enabled for session completions.');
+          } else if (Notification.permission !== 'denied') {
+            try {
+              const permission = await Notification.requestPermission();
+              if (permission === 'granted') {
+                state.notificationsEnabled = true;
+                showBanner('Browser notifications enabled.');
+              } else {
+                state.notificationsEnabled = false;
+                showBanner('Notification permission was not granted.');
+              }
+            } catch (err) {
+              state.notificationsEnabled = false;
+            }
+          } else {
+            state.notificationsEnabled = false;
+            showBanner('Notifications are blocked in your browser settings.');
+          }
+        } else {
+          state.notificationsEnabled = false;
+          showBanner('Browser notifications turned off.');
+        }
+
+        saveToStorage();
+        renderTimerUI();
+      }
+
+      function applyTheme(theme, persist = true) {
+        currentTheme = THEME_ORDER.includes(theme) ? theme : 'system';
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const useDark = currentTheme === 'dark' || (currentTheme === 'system' && prefersDark);
+        document.documentElement.classList.toggle('dark', useDark);
+        els.themeLabel.textContent = `Theme: ${currentTheme.charAt(0).toUpperCase()}${currentTheme.slice(1)}`;
+        els.themeToggleBtn.setAttribute('aria-label', `Current theme ${currentTheme}. Tap to change theme.`);
+        document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+          meta.setAttribute('content', useDark ? '#09090b' : '#f5f5f4');
+        });
+        if (persist) {
+          try { localStorage.setItem(THEME_STORAGE_KEY, currentTheme); } catch (err) {}
+        }
+      }
+
+      function cycleTheme() {
+        const nextIndex = (THEME_ORDER.indexOf(currentTheme) + 1) % THEME_ORDER.length;
+        applyTheme(THEME_ORDER[nextIndex]);
+      }
+
+      function formatTime(secs) {
+        const clamped = Math.max(0, Math.floor(secs));
+        const m = Math.floor(clamped / 60);
+        const s = clamped % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function showBanner(msg) {
+        els.sessionBannerText.textContent = msg;
+        els.sessionBanner.classList.remove('hidden');
+      }
+
+      function hideBanner() {
+        els.sessionBanner.classList.add('hidden');
+      }
+
+      function applyModeTheme() {
+        const isFocus = state.mode === 'focus';
+        const isShort = state.mode === 'shortBreak';
+
+        els.modeDot.className = 'inline-block w-2.5 h-2.5 shrink-0 rounded-full transition-colors duration-300 ' + (
+          isFocus
+            ? 'bg-emerald-600 dark:bg-emerald-400'
+            : isShort
+              ? 'bg-sky-600 dark:bg-sky-400'
+              : 'bg-indigo-600 dark:bg-indigo-400'
+        );
+
+        els.modeStatusLabel.textContent = isFocus
+          ? 'Focus Session'
+          : isShort
+            ? 'Short Break'
+            : 'Long Break';
+
+        els.modeStatusLabel.className = 'text-[11px] font-semibold uppercase tracking-widest mb-1 transition-colors duration-300 ' + (
+          isFocus
+            ? 'text-emerald-700 dark:text-emerald-400'
+            : isShort
+              ? 'text-sky-700 dark:text-sky-400'
+              : 'text-indigo-700 dark:text-indigo-400'
+        );
+
+        els.progressCircle.className.baseVal = 'progress-ring__circle ' + (
+          isFocus
+            ? 'stroke-emerald-600 dark:stroke-emerald-400'
+            : isShort
+              ? 'stroke-sky-600 dark:stroke-sky-400'
+              : 'stroke-indigo-600 dark:stroke-indigo-400'
+        );
+
+        els.linearProgressBar.className = 'h-full rounded-full transition-all duration-300 ease-out ' + (
+          isFocus
+            ? 'bg-emerald-600 dark:bg-emerald-400'
+            : isShort
+              ? 'bg-sky-600 dark:bg-sky-400'
+              : 'bg-indigo-600 dark:bg-indigo-400'
+        );
+
+        els.ambientGlow.className = 'ambient-glow absolute w-52 h-52 sm:w-60 sm:h-60 rounded-full blur-2xl pointer-events-none transition-colors duration-500 ' + (
+          isFocus
+            ? 'bg-emerald-500/10 dark:bg-emerald-400/10'
+            : isShort
+              ? 'bg-sky-500/10 dark:bg-sky-400/10'
+              : 'bg-indigo-500/10 dark:bg-indigo-400/10'
+        );
+
+        if (!state.isRunning) {
+          els.startPauseBtn.className = 'w-full sm:w-auto sm:min-w-[9.5rem] py-3 px-6 rounded-2xl font-semibold text-sm sm:text-base text-white shadow-sm active:scale-[0.99] transition-all cursor-pointer ' + (
+            isFocus
+              ? 'bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-zinc-950'
+              : isShort
+                ? 'bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-zinc-950'
+                : 'bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 dark:text-zinc-950'
+          );
+        } else {
+          els.startPauseBtn.className = 'w-full sm:w-auto sm:min-w-[9.5rem] py-3 px-6 rounded-2xl font-semibold text-sm sm:text-base text-stone-800 dark:text-white bg-amber-100 hover:bg-amber-200/80 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 border border-amber-300/70 dark:border-amber-500/40 shadow-sm active:scale-[0.99] transition-all cursor-pointer';
+        }
+
+        els.modeButtons.forEach((btn) => {
+          const active = btn.dataset.mode === state.mode;
+          if (active) {
+            const textColor = isFocus
+              ? 'text-emerald-700 dark:text-emerald-400'
+              : isShort
+                ? 'text-sky-700 dark:text-sky-400'
+                : 'text-indigo-700 dark:text-indigo-400';
+            btn.className = `mode-btn py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer bg-white dark:bg-zinc-900 ${textColor} shadow-xs`;
+          } else {
+            btn.className = 'mode-btn py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200';
+          }
+        });
+      }
+
+      /**
+       * Renders timer readout, progress ring, cycle indicators, and header controls.
+       */
+      function renderTimerUI() {
+        const formatted = formatTime(state.remainingSeconds);
+        els.timeDisplay.textContent = formatted;
+
+        const fraction = state.totalSeconds > 0
+          ? Math.max(0, Math.min(1, state.remainingSeconds / state.totalSeconds))
+          : 0;
+
+        els.progressCircle.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - fraction);
+        els.linearProgressBar.style.width = `${(fraction * 100).toFixed(2)}%`;
+
+        els.startPauseBtn.textContent = state.isRunning ? 'Pause' : 'Start';
+
+        // Sync session note field
+        if (els.sessionNoteInput.value !== state.sessionNote) {
+          els.sessionNoteInput.value = state.sessionNote;
+        }
+        els.clearSessionNoteBtn.classList.toggle('hidden', state.sessionNote.length === 0);
+
+        // Sync duration & cycle inputs
+        els.focusMinutesInput.value = state.durations.focus;
+        els.shortBreakMinutesInput.value = state.durations.shortBreak;
+        els.longBreakMinutesInput.value = state.durations.longBreak;
+        els.cycleLengthInput.value = state.sessionsBeforeLongBreak;
+
+        // Sound mute icon
+        els.soundToggleBtn.setAttribute('aria-pressed', String(state.isMuted));
+        els.soundToggleBtn.title = state.isMuted ? 'Timer Chime: Muted' : 'Timer Chime: On';
+        els.soundOnIcon.classList.toggle('hidden', state.isMuted);
+        els.soundOffIcon.classList.toggle('hidden', !state.isMuted);
+
+        // Notification button label
+        els.notifyToggleBtn.setAttribute('aria-pressed', String(state.notificationsEnabled));
+        els.notifyLabel.textContent = state.notificationsEnabled ? 'Notify: On' : 'Notify: Off';
+
+        // Completed sessions & dynamic cycle indicator dots
+        els.completedFocusCount.textContent = String(state.completedFocus);
+        const dotsHtml = [];
+        for (let idx = 0; idx < state.sessionsBeforeLongBreak; idx += 1) {
+          const filled = idx < state.cycleStep;
+          dotsHtml.push(
+            `<span class="cycle-dot w-2.5 h-2.5 rounded-full transition-colors ${
+              filled ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-stone-200 dark:bg-zinc-700'
+            }"></span>`
+          );
+        }
+        els.cycleDots.innerHTML = dotsHtml.join('');
+
+        const leftInCycle = Math.max(1, state.sessionsBeforeLongBreak - state.cycleStep);
+        if (state.cycleStep === 0 && state.completedFocus > 0 && state.mode === 'longBreak') {
+          els.cycleHint.textContent = `${state.sessionsBeforeLongBreak}/${state.sessionsBeforeLongBreak} complete — long break ready`;
+        } else {
+          els.cycleHint.textContent = `${leftInCycle} ${leftInCycle === 1 ? 'session' : 'sessions'} to long break`;
+        }
+
+        const labelMap = {
+          focus: 'Focus',
+          shortBreak: 'Short Break',
+          longBreak: 'Long Break',
+        };
+        document.title = state.isRunning
+          ? `${formatted} • ${labelMap[state.mode]}`
+          : 'Pomodoro Timer & Soundscapes';
+
+        applyModeTheme();
+      }
+
+      function stopTimerInterval() {
+        if (timerIntervalId !== null) {
+          clearInterval(timerIntervalId);
+          timerIntervalId = null;
+        }
+      }
+
+      function switchTimerMode(newMode) {
+        stopTimerInterval();
+        state.mode = newMode;
+        state.totalSeconds = state.durations[newMode] * 60;
+        state.remainingSeconds = state.totalSeconds;
+        state.isRunning = false;
+        state.endTimestamp = null;
+        saveToStorage();
+        renderTimerUI();
+      }
+
+      function startTimer() {
+        if (state.isRunning) return;
+        if (state.remainingSeconds <= 0) {
+          state.remainingSeconds = state.totalSeconds;
+        }
+
+        hideBanner();
+        state.isRunning = true;
+        state.endTimestamp = Date.now() + state.remainingSeconds * 1000;
+
+        stopTimerInterval();
+        timerIntervalId = window.setInterval(() => {
+          const secsLeft = Math.ceil((state.endTimestamp - Date.now()) / 1000);
+          if (secsLeft <= 0) {
+            state.remainingSeconds = 0;
+            renderTimerUI();
+            advanceToNextSession(true);
+          } else if (secsLeft !== state.remainingSeconds) {
+            state.remainingSeconds = secsLeft;
+            renderTimerUI();
+          }
+        }, 200);
+
+        renderTimerUI();
+      }
+
+      function pauseTimer() {
+        if (!state.isRunning) return;
+        if (state.endTimestamp) {
+          state.remainingSeconds = Math.max(0, Math.ceil((state.endTimestamp - Date.now()) / 1000));
+        }
+        state.isRunning = false;
+        state.endTimestamp = null;
+        stopTimerInterval();
+        saveToStorage();
+        renderTimerUI();
+      }
+
+      function resetTimer() {
+        stopTimerInterval();
+        state.isRunning = false;
+        state.endTimestamp = null;
+        state.totalSeconds = state.durations[state.mode] * 60;
+        state.remainingSeconds = state.totalSeconds;
+        saveToStorage();
+        renderTimerUI();
+      }
+
+      /**
+       * Advances to the next Pomodoro session (either on timer completion or Skip/Next Session).
+       * Counts a completed focus session when finishing a Focus block.
+       */
+      function advanceToNextSession(playedNaturally) {
+        stopTimerInterval();
+        state.isRunning = false;
+        state.endTimestamp = null;
+
+        if (playedNaturally) {
+          playCompletionChime();
+        }
+
+        if (state.mode === 'focus') {
+          state.completedFocus += 1;
+          state.cycleStep += 1;
+
+          if (state.cycleStep >= state.sessionsBeforeLongBreak) {
+            state.cycleStep = 0;
+            const msg = `${state.sessionsBeforeLongBreak} focus sessions complete. Switching to Long Break (${state.durations.longBreak}m).`;
+            showBanner(msg);
+            if (playedNaturally) sendBrowserNotification('Pomodoro Timer', msg);
+            switchTimerMode('longBreak');
+          } else {
+            const msg = `Focus session complete. Switching to Short Break (${state.durations.shortBreak}m).`;
+            showBanner(msg);
+            if (playedNaturally) sendBrowserNotification('Pomodoro Timer', msg);
+            switchTimerMode('shortBreak');
+          }
+        } else {
+          const msg = `Break finished. Ready for your next Focus session (${state.durations.focus}m).`;
+          showBanner(msg);
+          if (playedNaturally) sendBrowserNotification('Pomodoro Timer', msg);
+          switchTimerMode('focus');
+        }
+      }
+
+      function updateDuration(modeKey, rawValue) {
+        const bounds = {
+          focus: { min: 1, max: 180 },
+          shortBreak: { min: 1, max: 60 },
+          longBreak: { min: 1, max: 90 },
+        };
+        const { min, max } = bounds[modeKey];
+        const clamped = clampInt(rawValue, min, max, DEFAULT_DURATIONS[modeKey]);
+
+        state.durations[modeKey] = clamped;
+
+        if (state.mode === modeKey && !state.isRunning) {
+          state.totalSeconds = clamped * 60;
+          state.remainingSeconds = state.totalSeconds;
+        }
+
+        saveToStorage();
+        renderTimerUI();
+      }
+
+      function updateCycleLength(rawValue) {
+        const clamped = clampInt(rawValue, 1, 10, DEFAULT_CYCLE_LENGTH);
+        state.sessionsBeforeLongBreak = clamped;
+        if (state.cycleStep >= clamped) {
+          state.cycleStep = 0;
+        }
+        saveToStorage();
+        renderTimerUI();
+      }
+
+      function applyCustomSessionForm() {
+        updateDuration('focus', els.focusMinutesInput.value);
+        updateDuration('shortBreak', els.shortBreakMinutesInput.value);
+        updateDuration('longBreak', els.longBreakMinutesInput.value);
+        updateCycleLength(els.cycleLengthInput.value);
+        els.customDurationsPanel.classList.add('hidden');
+        els.customizeToggleBtn.setAttribute('aria-expanded', 'false');
+        showBanner(
+          `Saved: ${state.durations.focus}m focus, ${state.durations.shortBreak}m short break, ${state.durations.longBreak}m long break (every ${state.sessionsBeforeLongBreak} sessions).`
+        );
+      }
+
+      // =========================================================================
+      // CONNECTED MEDIA PARSER (Spotify / YouTube / YouTube Music / SoundCloud)
+      // =========================================================================
+
+      function parseMediaLink(rawInput) {
+        const trimmed = (rawInput || '').trim();
+        if (!trimmed) {
+          return { error: 'Please paste a Spotify, YouTube, YouTube Music, or SoundCloud link.' };
+        }
+
+        const uriMatch = trimmed.match(/^spotify:(track|album|playlist|episode|show):([A-Za-z0-9]+)$/i);
+        if (uriMatch) {
+          const type = uriMatch[1].toLowerCase();
+          const id = uriMatch[2];
+          const webUrl = `https://open.spotify.com/${type}/${id}`;
+          return {
+            provider: 'Spotify',
+            embedUrl: `https://open.spotify.com/embed/${type}/${id}?utm_source=generator`,
+            externalUrl: webUrl,
+            height: type === 'track' || type === 'episode' ? 152 : 352,
+            note: null,
+          };
+        }
+
+        let urlObj;
+        try {
+          const normalizedStr = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+          urlObj = new URL(normalizedStr);
+        } catch (err) {
+          return { error: 'Could not recognize that link format. Check the URL and try again.' };
+        }
+
+        const host = urlObj.hostname.replace(/^www\./i, '').toLowerCase();
+
+        if (host === 'open.spotify.com' || host.endsWith('.spotify.com')) {
+          const parts = urlObj.pathname.split('/').filter(Boolean);
+          const cleanParts = parts[0] && /^intl-[a-z-]+$/i.test(parts[0]) ? parts.slice(1) : parts;
+          const validTypes = ['track', 'album', 'playlist', 'episode', 'show'];
+
+          if (cleanParts.length >= 2 && validTypes.includes(cleanParts[0].toLowerCase())) {
+            const type = cleanParts[0].toLowerCase();
+            const id = cleanParts[1].split('?')[0];
+            return {
+              provider: 'Spotify',
+              embedUrl: `https://open.spotify.com/embed/${type}/${id}?utm_source=generator`,
+              externalUrl: urlObj.toString(),
+              height: type === 'track' || type === 'episode' ? 152 : 352,
+              note: 'Note: Spotify embeds play full tracks when logged into a Spotify account in your browser, or 30-second previews otherwise.',
+            };
+          }
+
+          return {
+            provider: 'Spotify',
+            embedUrl: null,
+            externalUrl: urlObj.toString(),
+            height: 0,
+            note: 'This Spotify link is not a direct track, album, playlist, episode, or show. You can open it directly in Spotify.',
+          };
+        }
+
+        if (
+          host === 'youtube.com' ||
+          host === 'm.youtube.com' ||
+          host === 'music.youtube.com' ||
+          host === 'youtu.be'
+        ) {
+          let videoId = '';
+          const listId = urlObj.searchParams.get('list') || '';
+
+          if (host === 'youtu.be') {
+            videoId = urlObj.pathname.split('/').filter(Boolean)[0] || '';
+          } else if (urlObj.pathname.startsWith('/watch')) {
+            videoId = urlObj.searchParams.get('v') || '';
+          } else if (urlObj.pathname.startsWith('/shorts/')) {
+            videoId = urlObj.pathname.split('/')[2] || '';
+          } else if (urlObj.pathname.startsWith('/embed/')) {
+            videoId = urlObj.pathname.split('/')[2] || '';
+          }
+
+          const isYtMusic = host === 'music.youtube.com';
+
+          if (videoId) {
+            const embedUrl = listId
+              ? `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?list=${encodeURIComponent(listId)}`
+              : `https://www.youtube.com/embed/${encodeURIComponent(videoId)}`;
+            return {
+              provider: isYtMusic ? 'YouTube Music' : 'YouTube',
+              embedUrl,
+              externalUrl: urlObj.toString(),
+              height: 230,
+              note: isYtMusic
+                ? 'YouTube Music links embed via YouTube’s player; some tracks or playlists may restrict embedding or require sign-in.'
+                : 'Some YouTube videos restrict playback inside embedded players—use "Open in App / Browser" if blocked.',
+            };
+          }
+
+          if (listId) {
+            return {
+              provider: isYtMusic ? 'YouTube Music' : 'YouTube',
+              embedUrl: `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(listId)}`,
+              externalUrl: urlObj.toString(),
+              height: 230,
+              note: 'Playlist embed loaded. If certain items are unavailable, open the link directly in your browser or app.',
+            };
+          }
+
+          return {
+            provider: isYtMusic ? 'YouTube Music' : 'YouTube',
+            embedUrl: null,
+            externalUrl: urlObj.toString(),
+            height: 0,
+            note: 'YouTube Music / YouTube home or search pages cannot be embedded directly. Open it in a new tab instead.',
+          };
+        }
+
+        if (host === 'soundcloud.com' || host.endsWith('.soundcloud.com')) {
+          const cleanUrl = urlObj.toString();
+          const scWidgetUrl = `https://w.soundcloud.com/player/?url=${encodeURIComponent(cleanUrl)}&auto_play=false&visual=false`;
+          return {
+            provider: 'SoundCloud',
+            embedUrl: scWidgetUrl,
+            externalUrl: cleanUrl,
+            height: 166,
+            note: 'SoundCloud widget loaded. Private tracks or certain regions may require opening in SoundCloud.',
+          };
+        }
+
+        return {
+          error: 'Unsupported link. Please use a Spotify, YouTube, YouTube Music, or SoundCloud link.',
+        };
+      }
+
+      function setMediaFeedback(message) {
+        if (!message) {
+          els.mediaFeedbackBox.textContent = '';
+          els.mediaFeedbackBox.classList.add('hidden');
+        } else {
+          els.mediaFeedbackBox.textContent = message;
+          els.mediaFeedbackBox.classList.remove('hidden');
+        }
+      }
+
+      function renderMediaPlayer(rawUrl, persist = true) {
+        const trimmed = (rawUrl || '').trim();
+        if (!trimmed) {
+          state.currentMediaUrl = '';
+          els.embedStage.innerHTML = `
+            <p class="text-xs sm:text-sm font-medium text-stone-700 dark:text-zinc-200">
+              No link loaded yet
+            </p>
+            <p class="text-xs text-stone-500 dark:text-zinc-400 mt-1 max-w-sm">
+              Paste a Spotify track/album/playlist URL or URI, a YouTube / YouTube Music link, or a SoundCloud link above.
+            </p>
+          `;
+          els.externalLinkBar.classList.add('hidden');
+          setMediaFeedback('');
+          if (persist) saveToStorage();
+          return;
+        }
+
+        const parsed = parseMediaLink(trimmed);
+        if (parsed.error) {
+          setMediaFeedback(parsed.error);
+          return;
+        }
+
+        state.currentMediaUrl = parsed.externalUrl;
+        els.mediaUrlInput.value = parsed.externalUrl;
+        setMediaFeedback(parsed.note || '');
+
+        els.activeProviderBadge.textContent = `${parsed.provider} Connected`;
+        els.openExternalAnchor.href = parsed.externalUrl;
+        els.externalLinkBar.classList.remove('hidden');
+
+        if (parsed.embedUrl) {
+          els.embedStage.className = 'w-full bg-stone-100 dark:bg-zinc-950';
+          els.embedStage.innerHTML = `
+            <iframe
+              src="${escapeHtmlAttr(parsed.embedUrl)}"
+              width="100%"
+              height="${parsed.height}"
+              frameBorder="0"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="lazy"
+              title="${escapeHtmlAttr(parsed.provider)} player"
+              class="w-full block"
+              style="height: ${parsed.height}px;"
+            ></iframe>
+          `;
+        } else {
+          els.embedStage.className = 'w-full min-h-[180px] flex flex-col items-center justify-center p-5 text-center';
+          els.embedStage.innerHTML = `
+            <p class="text-xs sm:text-sm font-medium text-stone-700 dark:text-zinc-200">
+              Direct embed unavailable for this ${escapeHtml(parsed.provider)} URL
+            </p>
+            <p class="text-xs text-stone-500 dark:text-zinc-400 mt-1 mb-3">
+              Use the link below to open it directly in ${escapeHtml(parsed.provider)}.
+            </p>
+            <a
+              href="${escapeHtmlAttr(parsed.externalUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 transition-colors"
+            >
+              Open in ${escapeHtml(parsed.provider)} ↗
+            </a>
+          `;
+        }
+
+        if (persist) saveToStorage();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function escapeHtmlAttr(str) {
+        return escapeHtml(str).replace(/'/g, '&#39;');
+      }
+
+      function renderSavedLinksQueue() {
+        els.savedQueueCount.textContent = `${state.savedLinks.length} saved`;
+
+        if (state.savedLinks.length === 0) {
+          els.savedLinksList.innerHTML = `
+            <li class="text-xs text-stone-400 dark:text-zinc-500 py-2">
+              No saved links yet. Paste a link above and click Save.
+            </li>
+          `;
+          return;
+        }
+
+        els.savedLinksList.innerHTML = state.savedLinks
+          .map((item) => {
+            const isCurrent = state.currentMediaUrl === item.url;
+            return `
+              <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${
+                isCurrent
+                  ? 'border-emerald-500/70 bg-emerald-50/60 dark:bg-emerald-950/30'
+                  : 'border-stone-200/70 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-950/50'
+              }">
+                <button
+                  type="button"
+                  data-load-saved="${escapeHtmlAttr(item.id)}"
+                  class="saved-load-btn flex-1 text-left min-w-0 cursor-pointer group"
+                >
+                  <div class="text-xs font-medium text-stone-800 dark:text-zinc-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 truncate">
+                    ${escapeHtml(item.title)}
+                  </div>
+                  <div class="text-[11px] text-stone-400 dark:text-zinc-500 truncate">
+                    ${escapeHtml(item.url)}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  data-remove-saved="${escapeHtmlAttr(item.id)}"
+                  aria-label="Remove saved link"
+                  class="saved-remove-btn p-1.5 rounded-lg text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-stone-200/60 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+                  title="Remove"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </li>
+            `;
+          })
+          .join('');
+      }
+
+      function saveCurrentLinkToQueue(customTitle = '') {
+        const raw = els.mediaUrlInput.value.trim() || state.currentMediaUrl;
+        const parsed = parseMediaLink(raw);
+        if (parsed.error) {
+          setMediaFeedback(parsed.error);
+          return;
+        }
+
+        const alreadyExists = state.savedLinks.some((item) => item.url === parsed.externalUrl);
+        if (alreadyExists) {
+          setMediaFeedback('This link is already in your saved queue.');
+          return;
+        }
+
+        const title = (customTitle || `${parsed.provider} Link`).slice(0, 80);
+        state.savedLinks.unshift({
+          id: `link-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          title,
+          url: parsed.externalUrl,
+        });
+
+        saveToStorage();
+        renderSavedLinksQueue();
+        setMediaFeedback(`Saved "${title}" to your queue.`);
+      }
+
+      // =========================================================================
+      // BUILT-IN WEB AUDIO SOUNDSCAPES (Brown Noise, Soft Rain, Warm Drone)
+      // =========================================================================
+
+      function stopSoundscape() {
+        if (scRainTimerId !== null) {
+          clearInterval(scRainTimerId);
+          scRainTimerId = null;
+        }
+        try {
+          if (scSourceNode) {
+            if (typeof scSourceNode.stop === 'function') scSourceNode.stop();
+            scSourceNode.disconnect();
+            scSourceNode = null;
+          }
+          if (scSecondaryOsc) {
+            scSecondaryOsc.stop();
+            scSecondaryOsc.disconnect();
+            scSecondaryOsc = null;
+          }
+          if (scFilterNode) {
+            scFilterNode.disconnect();
+            scFilterNode = null;
+          }
+          if (scMasterGain) {
+            scMasterGain.gain.setTargetAtTime(0.0001, scCtx ? scCtx.currentTime : 0, 0.05);
+          }
+        } catch (err) {
+          // Ignore cleanup errors
+        }
+        state.soundscapePlaying = false;
+        renderSoundscapeUI();
+      }
+
+      function startSoundscape() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          if (!scCtx) {
+            scCtx = new AudioCtx();
+          }
+          if (scCtx.state === 'suspended') {
+            scCtx.resume();
+          }
+
+          stopSoundscape();
+
+          scMasterGain = scCtx.createGain();
+          const normalizedVol = (state.soundscapeVolume / 100) * 0.35;
+          scMasterGain.gain.setValueAtTime(0.0001, scCtx.currentTime);
+          scMasterGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, normalizedVol), scCtx.currentTime + 0.15);
+          scMasterGain.connect(scCtx.destination);
+
+          const sampleRate = scCtx.sampleRate;
+
+          if (state.soundscapeType === 'brown') {
+            const bufferLen = sampleRate * 4;
+            const buffer = scCtx.createBuffer(1, bufferLen, sampleRate);
+            const data = buffer.getChannelData(0);
+            let lastOut = 0.0;
+            for (let i = 0; i < bufferLen; i++) {
+              const white = Math.random() * 2 - 1;
+              data[i] = (lastOut + 0.02 * white) / 1.02;
+              lastOut = data[i];
+              data[i] *= 2.8;
+            }
+
+            const src = scCtx.createBufferSource();
+            src.buffer = buffer;
+            src.loop = true;
+
+            const lowpass = scCtx.createBiquadFilter();
+            lowpass.type = 'lowpass';
+            lowpass.frequency.setValueAtTime(420, scCtx.currentTime);
+
+            src.connect(lowpass);
+            lowpass.connect(scMasterGain);
+            src.start();
+
+            scSourceNode = src;
+            scFilterNode = lowpass;
+          } else if (state.soundscapeType === 'rain') {
+            const bufferLen = sampleRate * 4;
+            const buffer = scCtx.createBuffer(1, bufferLen, sampleRate);
+            const data = buffer.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < bufferLen; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.99765 * b0 + white * 0.099046;
+              b1 = 0.96300 * b1 + white * 0.2965164;
+              b2 = 0.57000 * b2 + white * 1.0526913;
+              data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.08;
+            }
+
+            const noiseSrc = scCtx.createBufferSource();
+            noiseSrc.buffer = buffer;
+            noiseSrc.loop = true;
+
+            const bandpass = scCtx.createBiquadFilter();
+            bandpass.type = 'bandpass';
+            bandpass.frequency.setValueAtTime(1100, scCtx.currentTime);
+            bandpass.Q.setValueAtTime(0.65, scCtx.currentTime);
+
+            noiseSrc.connect(bandpass);
+            bandpass.connect(scMasterGain);
+            noiseSrc.start();
+
+            scSourceNode = noiseSrc;
+            scFilterNode = bandpass;
+
+            scRainTimerId = window.setInterval(() => {
+              if (!state.soundscapePlaying || !scCtx || !scMasterGain) return;
+              if (scCtx.state === 'suspended') return;
+              const t = scCtx.currentTime;
+              const dropOsc = scCtx.createOscillator();
+              const dropGain = scCtx.createGain();
+              dropOsc.type = 'sine';
+              const baseFreq = 900 + Math.random() * 1100;
+              dropOsc.frequency.setValueAtTime(baseFreq, t);
+              dropOsc.frequency.exponentialRampToValueAtTime(baseFreq * 0.65, t + 0.045);
+
+              dropGain.gain.setValueAtTime(0.0001, t);
+              dropGain.gain.linearRampToValueAtTime(0.04, t + 0.006);
+              dropGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+
+              dropOsc.connect(dropGain);
+              dropGain.connect(scMasterGain);
+              dropOsc.start(t);
+              dropOsc.stop(t + 0.06);
+            }, 220);
+          } else if (state.soundscapeType === 'drone') {
+            const osc1 = scCtx.createOscillator();
+            const osc2 = scCtx.createOscillator();
+            osc1.type = 'sine';
+            osc2.type = 'triangle';
+            osc1.frequency.setValueAtTime(146.83, scCtx.currentTime);
+            osc2.frequency.setValueAtTime(220.0, scCtx.currentTime);
+
+            const padGain2 = scCtx.createGain();
+            padGain2.gain.setValueAtTime(0.35, scCtx.currentTime);
+
+            const warmFilter = scCtx.createBiquadFilter();
+            warmFilter.type = 'lowpass';
+            warmFilter.frequency.setValueAtTime(520, scCtx.currentTime);
+
+            osc1.connect(warmFilter);
+            osc2.connect(padGain2);
+            padGain2.connect(warmFilter);
+            warmFilter.connect(scMasterGain);
+
+            osc1.start();
+            osc2.start();
+
+            scSourceNode = osc1;
+            scSecondaryOsc = osc2;
+            scFilterNode = warmFilter;
+          }
+
+          state.soundscapePlaying = true;
+          renderSoundscapeUI();
+        } catch (err) {
+          state.soundscapePlaying = false;
+          renderSoundscapeUI();
+        }
+      }
+
+      function setSoundscapeVolume(volPercent) {
+        const clamped = clampInt(volPercent, 0, 100, 45);
+        state.soundscapeVolume = clamped;
+        if (scMasterGain && scCtx) {
+          const target = (clamped / 100) * 0.35;
+          scMasterGain.gain.setTargetAtTime(Math.max(0.0001, target), scCtx.currentTime, 0.05);
+        }
+        saveToStorage();
+        renderSoundscapeUI();
+      }
+
+      function renderSoundscapeUI() {
+        const meta = SOUNDSCAPE_META[state.soundscapeType] || SOUNDSCAPE_META.brown;
+        els.soundscapeTitle.textContent = meta.title;
+        els.soundscapeDesc.textContent = meta.desc;
+        els.soundscapePlayBtn.textContent = state.soundscapePlaying ? 'Pause' : 'Play';
+        els.soundscapeVolumeSlider.value = String(state.soundscapeVolume);
+        els.soundscapeVolumeLabel.textContent = `${state.soundscapeVolume}%`;
+
+        els.soundscapeTrackButtons.forEach((btn) => {
+          const active = btn.dataset.soundscape === state.soundscapeType;
+          btn.className = 'soundscape-track-btn p-3 rounded-2xl border text-left transition-all cursor-pointer ' + (
+            active
+              ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40'
+              : 'border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-400'
+          );
+        });
+      }
+
+      function switchAudioTab(tabName) {
+        state.activeAudioTab = tabName === 'soundscape' ? 'soundscape' : 'link';
+        const isLink = state.activeAudioTab === 'link';
+
+        els.panelConnectLink.classList.toggle('hidden', !isLink);
+        els.panelSoundscapes.classList.toggle('hidden', isLink);
+
+        els.audioTabButtons.forEach((btn) => {
+          const active = btn.dataset.audioTab === state.activeAudioTab;
+          btn.setAttribute('aria-selected', String(active));
+          btn.className = 'audio-tab-btn py-2 px-3 rounded-xl text-xs font-medium transition-all cursor-pointer ' + (
+            active
+              ? 'bg-white dark:bg-zinc-900 text-stone-900 dark:text-white shadow-xs'
+              : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
+          );
+        });
+
+        saveToStorage();
+      }
+
+      // =========================================================================
+      // EVENT LISTENERS
+      // =========================================================================
+
+      els.themeToggleBtn.addEventListener('click', cycleTheme);
+
+      els.modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => switchTimerMode(btn.dataset.mode));
+      });
+
+      els.startPauseBtn.addEventListener('click', () => {
+        if (state.isRunning) {
+          pauseTimer();
+        } else {
+          startTimer();
+        }
+      });
+
+      els.resetBtn.addEventListener('click', resetTimer);
+      els.skipBtn.addEventListener('click', () => advanceToNextSession(false));
+
+      els.sessionNoteInput.addEventListener('input', (e) => {
+        state.sessionNote = e.target.value.slice(0, 120);
+        saveToStorage();
+        renderTimerUI();
+      });
+
+      els.clearSessionNoteBtn.addEventListener('click', () => {
+        state.sessionNote = '';
+        els.sessionNoteInput.value = '';
+        saveToStorage();
+        renderTimerUI();
+        els.sessionNoteInput.focus();
+      });
+
+      els.notifyToggleBtn.addEventListener('click', toggleNotifications);
+
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.isMuted = !state.isMuted;
+        saveToStorage();
+        renderTimerUI();
+        if (!state.isMuted) {
+          playCompletionChime();
+        }
+      });
+
+      els.customizeToggleBtn.addEventListener('click', () => {
+        const willOpen = els.customDurationsPanel.classList.contains('hidden');
+        els.customDurationsPanel.classList.toggle('hidden', !willOpen);
+        els.customizeToggleBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+
+      els.adjustButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetKey = btn.dataset.adjust;
+          const delta = parseInt(btn.dataset.delta, 10);
+          if (targetKey === 'cycleLength') {
+            updateCycleLength(state.sessionsBeforeLongBreak + delta);
+          } else {
+            updateDuration(targetKey, state.durations[targetKey] + delta);
+          }
+        });
+      });
+
+      els.focusMinutesInput.addEventListener('change', (e) => updateDuration('focus', e.target.value));
+      els.shortBreakMinutesInput.addEventListener('change', (e) => updateDuration('shortBreak', e.target.value));
+      els.longBreakMinutesInput.addEventListener('change', (e) => updateDuration('longBreak', e.target.value));
+      els.cycleLengthInput.addEventListener('change', (e) => updateCycleLength(e.target.value));
+
+      els.customSessionForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        applyCustomSessionForm();
+      });
+
+      els.restoreDefaultsBtn.addEventListener('click', () => {
+        updateDuration('focus', DEFAULT_DURATIONS.focus);
+        updateDuration('shortBreak', DEFAULT_DURATIONS.shortBreak);
+        updateDuration('longBreak', DEFAULT_DURATIONS.longBreak);
+        updateCycleLength(DEFAULT_CYCLE_LENGTH);
+        showBanner('Restored default session settings (25m / 5m / 15m, every 4 sessions).');
+      });
+
+      els.resetSessionsBtn.addEventListener('click', () => {
+        state.completedFocus = 0;
+        state.cycleStep = 0;
+        saveToStorage();
+        renderTimerUI();
+      });
+
+      els.dismissBannerBtn.addEventListener('click', hideBanner);
+
+      els.audioTabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => switchAudioTab(btn.dataset.audioTab));
+      });
+
+      els.linkForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        renderMediaPlayer(els.mediaUrlInput.value, true);
+        renderSavedLinksQueue();
+      });
+
+      els.saveMediaBtn.addEventListener('click', () => {
+        saveCurrentLinkToQueue();
+      });
+
+      els.sampleLinkButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const url = btn.dataset.sampleUrl;
+          const title = btn.dataset.sampleTitle;
+          els.mediaUrlInput.value = url;
+          renderMediaPlayer(url, true);
+          renderSavedLinksQueue();
+          if (title) {
+            setMediaFeedback(`Loaded sample: ${title}.`);
+          }
+        });
+      });
+
+      els.savedLinksList.addEventListener('click', (e) => {
+        const loadBtn = e.target.closest('.saved-load-btn');
+        if (loadBtn) {
+          const id = loadBtn.dataset.loadSaved;
+          const found = state.savedLinks.find((item) => item.id === id);
+          if (found) {
+            renderMediaPlayer(found.url, true);
+            renderSavedLinksQueue();
+          }
+          return;
+        }
+
+        const removeBtn = e.target.closest('.saved-remove-btn');
+        if (removeBtn) {
+          const id = removeBtn.dataset.removeSaved;
+          state.savedLinks = state.savedLinks.filter((item) => item.id !== id);
+          saveToStorage();
+          renderSavedLinksQueue();
+        }
+      });
+
+      els.soundscapePlayBtn.addEventListener('click', () => {
+        if (state.soundscapePlaying) {
+          stopSoundscape();
+        } else {
+          startSoundscape();
+        }
+      });
+
+      els.soundscapeTrackButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.soundscapeType = btn.dataset.soundscape;
+          saveToStorage();
+          renderSoundscapeUI();
+          if (state.soundscapePlaying) {
+            startSoundscape();
+          }
+        });
+      });
+
+      els.soundscapeVolumeSlider.addEventListener('input', (e) => {
+        setSoundscapeVolume(e.target.value);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const tag = e.target.tagName;
+        const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable;
+        if (isEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (state.isRunning) {
+            pauseTimer();
+          } else {
+            startTimer();
+          }
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          resetTimer();
+        } else if (e.key === 'n' || e.key === 'N') {
+          e.preventDefault();
+          advanceToNextSession(false);
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          if (scCtx && scCtx.state === 'suspended' && state.soundscapePlaying) {
+            scCtx.resume().catch(() => {});
+          }
+          if (state.isRunning && state.endTimestamp) {
+            const secsLeft = Math.ceil((state.endTimestamp - Date.now()) / 1000);
+            if (secsLeft <= 0) {
+              state.remainingSeconds = 0;
+              renderTimerUI();
+              advanceToNextSession(true);
+            } else if (secsLeft !== state.remainingSeconds) {
+              state.remainingSeconds = secsLeft;
+              renderTimerUI();
+            }
+          }
+        }
+      });
+
+      // Initialize state & UI
+      try { applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'system', false); } catch (err) { applyTheme('system', false); }
+      if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
+          if (currentTheme === 'system') applyTheme('system', false);
+        });
+      }
+      loadFromStorage();
+      renderTimerUI();
+      switchAudioTab(state.activeAudioTab);
+      renderSoundscapeUI();
+      renderSavedLinksQueue();
+      if (state.currentMediaUrl) {
+        els.mediaUrlInput.value = state.currentMediaUrl;
+        renderMediaPlayer(state.currentMediaUrl, false);
+        renderSavedLinksQueue();
+      }
+    })();
+  </script>
+</body>
+</html>
